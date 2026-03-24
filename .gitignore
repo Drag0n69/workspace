@@ -1,0 +1,27 @@
+# 🔒 DONNÉES SENSIBLES (jamais sur Git)
+data/
+*.env
+.env
+.env.*
+!.env.example
+
+# 🐳 Docker
+infra/docker/mysql/data/
+infra/docker/postgres/data/
+
+# 📦 Dépendances
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# 🧠 IDE / Outils
+.vscode/settings.json
+.idea/
+*.log
+*.tmp
+
+# 🔑 Secrets
+*.pem
+*.key
+secrets/

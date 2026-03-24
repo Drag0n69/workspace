@@ -1,0 +1,77 @@
+version: "3.9"
+
+networks:
+  mycelium-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  postgres_data:
+  redis_data:
+  n8n_data:
+
+services:
+  # ─── 🐬 MySQL ───────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: mycelium-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mycelium}
+      MYSQL_DATABASE: mycelium
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - mycelium-net
+
+  # ─── 🐘 PostgreSQL ──────────────────────────────────────────
+  postgres:
+    image: postgres:16
+    container_name: mycelium-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: mycelium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mycelium}
+      POSTGRES_DB: mycelium
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mycelium-net
+
+  # ─── 🔴 Redis ───────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: mycelium-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - mycelium-net
+
+  # ─── ⚡ n8n Automation ──────────────────────────────────────
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: mycelium-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER:-dragon}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-mycelium}
+      - N8N_HOST=localhost
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - mycelium-net
+    depends_on:
+      - postgres
+      - redis
